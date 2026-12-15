@@ -26,7 +26,7 @@
 		"handlebars": "^4.7.8",
 		"nodemailer": "^10.6.7",
 		"nodemailer-mock": "^2.3.3",
-		"pg": "^8.15.6",
+		"pg": "^8.23.1",
 		"reflect-metadata": "^0.2.2",
 		"sqlite3": "^6.0.1",
 		"supertest": "^7.1.0",
