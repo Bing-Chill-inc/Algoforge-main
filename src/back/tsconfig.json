@@ -15,7 +15,8 @@
 		"emitDecoratorMetadata": true,
 		"experimentalDecorators": true,
 		"skipLibCheck": true,
-		"downlevelIteration": true
+		// TypeScript 6 turns strict mode on by default; keep the previous behaviour.
+		"strict": false
 	},
 
 	"exclude": ["node_modules", "*.sqlite", "docs", "tests"],

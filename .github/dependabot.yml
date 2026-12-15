@@ -4,8 +4,17 @@ updates:
     directory: "/src/back/"
     schedule:
       interval: "daily"
+    ignore:
+      # typedoc 0.28 supports TypeScript up to 6.0.x only.
+      - dependency-name: "typescript"
+        versions: [">=7"]
 
   - package-ecosystem: "bun"
     directory: "/src/vscode-ext/"
     schedule:
       interval: "weekly"
+    ignore:
+      # @types/vscode must not exceed engines.vscode, or vsce refuses to package.
+      # Raise both together when dropping support for older VS Code versions.
+      - dependency-name: "@types/vscode"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

@@ -24,8 +24,8 @@
 		"express-async-handler": "^1.2.0",
 		"express-rate-limit": "^8.7.0",
 		"handlebars": "^4.7.8",
-		"nodemailer": "^9.0.5",
-		"nodemailer-mock": "^2.0.8",
+		"nodemailer": "^10.6.7",
+		"nodemailer-mock": "^2.3.3",
 		"pg": "^8.15.6",
 		"reflect-metadata": "^0.2.2",
 		"sqlite3": "^6.0.1",
@@ -45,6 +45,6 @@
 		"typedoc-github-theme": "^0.4.0",
 		"typedoc-plugin-extras": "^4.0.0",
 		"typedoc-plugin-merge-modules": "^7.0.0",
-		"typescript": "^5.8.3"
+		"typescript": "^6.0.3"
 	}
 }
