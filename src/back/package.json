@@ -30,7 +30,7 @@
 		"reflect-metadata": "^0.2.2",
 		"sqlite3": "^6.0.1",
 		"supertest": "^7.1.0",
-		"typeorm": "^0.3.22",
+		"typeorm": "^1.1.4",
 		"zod": "^4.6.5"
 	},
 	"devDependencies": {
