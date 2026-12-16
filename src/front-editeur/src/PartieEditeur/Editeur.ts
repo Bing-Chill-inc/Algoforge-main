@@ -19,6 +19,11 @@ import {
 	updateHostPreference,
 	writeHostClipboard,
 } from "../runtime/host";
+import {
+	initializeElectronHost,
+	isElectronHost,
+	saveElectronFile,
+} from "../runtime/electronHost";
 import { editeur, hostKind, preferences, titreAlgo, verbose } from "../runtime/runtime";
 import clickSoundUrl from "../Audio/Anvil_use.ogg";
 import aboutHtml from "../modales/about.html" with { type: "text" };
@@ -86,6 +91,9 @@ export class Editeur extends HTMLElement {
 	_pileAnnuler = []; // Pile pour les annulations de type Array<EvenementEditeur>
 	_pileRétablir = []; // Pile pour les rétablissements de type Array<EvenementEditeur>
 	_suspendDocumentEvents = false;
+	// Sommet de la pile d'annulation au dernier enregistrement (null = pile vide).
+	// Annuler puis rétablir jusqu'à cet événement ramène le document à l'état enregistré.
+	_evenementEnregistre: unknown = null;
 
 	_transferForm = document.getElementById("transferForm");
 	_transferInput = document.getElementById("corpAlgo");
@@ -127,11 +135,13 @@ export class Editeur extends HTMLElement {
 		this._modaleNonImp = new classes.FenetreModale(notImplementedHtml);
 		this.appendChild(this._modaleNonImp);
 
+		// En Electron, l'annulation est interceptée par le processus principal
+		// (`will-prevent-unload`) qui propose d'enregistrer avant de fermer.
+		initializeElectronHost(() => this.enregistrerDocument());
 		window.addEventListener("beforeunload", (e) => {
 			if (
-				(this._pileAnnuler.length > 0 ||
-					this._pileRétablir.length > 0) &&
-				hostKind === "web"
+				this.aDesModificationsNonEnregistrees() &&
+				(hostKind === "web" || hostKind === "electron")
 			) {
 				// Cancel the event
 				e.preventDefault(); // If you prevent default behavior in Mozilla Firefox prompt will always be shown
@@ -713,9 +723,7 @@ export class Editeur extends HTMLElement {
 		exporter.ajouterElementMenu(
 			new classes.ElementMenu(".af", () => {
 				if (verbose) console.log("Exporter en .af");
-				this.exporterJSON(
-					serializeAlgoForgeDocument(this._espacePrincipal!.exporterEnJSON()),
-				);
+				void this.enregistrerDocument();
 			}),
 		);
 
@@ -1811,6 +1819,7 @@ export class Editeur extends HTMLElement {
 			this._espacePrincipal!.chargerDepuisJSON(algorithm as never, false);
 			this._pileAnnuler = [];
 			this._pileRétablir = [];
+			this._evenementEnregistre = null;
 		} catch (error) {
 			this.resetDocumentForHydration();
 			this._espacePrincipal!.chargerDepuisJSON(previousAlgorithm as never, false);
@@ -2278,15 +2287,12 @@ export class Editeur extends HTMLElement {
 	 *
 	 * @param {string} jsonString - La chaîne JSON à exporter.
 	 */
-	exporterJSON(jsonString: BlobPart) {
-		if (
-			typeof jsonString === "string" &&
-			saveHostFile(
-				this.querySelector("#titreAlgo")!.innerText + ".af",
-				"application/json",
-				jsonString,
-			)
-		) return;
+	async exporterJSON(jsonString: BlobPart): Promise<boolean> {
+		const nomFichier = this.querySelector("#titreAlgo")!.innerText + ".af";
+		if (typeof jsonString === "string") {
+			if (saveHostFile(nomFichier, "application/json", jsonString)) return true;
+			if (isElectronHost()) return saveElectronFile(nomFichier, jsonString);
+		}
 		// On crée un Blob avec le contenu JSON
 		var blob = new Blob([jsonString], { type: "application/json" });
 
@@ -2307,6 +2313,36 @@ export class Editeur extends HTMLElement {
 
 		// On supprime le Blob et l'URL pour libérer de la mémoire
 		setTimeout(() => URL.revokeObjectURL(url), 100);
+		// Le navigateur ne dit pas si le téléchargement a abouti : on le considère réussi.
+		return true;
+	}
+
+	/**
+	 * Exporte tout le document en .af et, si l'export aboutit, le marque comme enregistré.
+	 *
+	 * @returns `true` si le document a été enregistré.
+	 */
+	async enregistrerDocument(): Promise<boolean> {
+		const evenementCourant = this._sommetPileAnnuler();
+		const enregistre = await this.exporterJSON(
+			serializeAlgoForgeDocument(this._espacePrincipal!.exporterEnJSON()),
+		);
+		// On retient l'état exporté, même si l'utilisateur a modifié pendant la boîte de dialogue.
+		if (enregistre) this._evenementEnregistre = evenementCourant;
+		return enregistre;
+	}
+
+	/** Considère l'état actuel comme enregistré (ex. fichier tout juste ouvert). */
+	marquerCommeEnregistre(): void {
+		this._evenementEnregistre = this._sommetPileAnnuler();
+	}
+
+	aDesModificationsNonEnregistrees(): boolean {
+		return this._sommetPileAnnuler() !== this._evenementEnregistre;
+	}
+
+	_sommetPileAnnuler(): unknown {
+		return this._pileAnnuler[this._pileAnnuler.length - 1] ?? null;
 	}
 
 	// Gestion des événements

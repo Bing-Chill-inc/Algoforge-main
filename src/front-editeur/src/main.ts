@@ -175,6 +175,8 @@ if (config.initialAlgorithm !== null) {
 	if (config.prettifyInitialAlgorithm) {
 		requestAnimationFrame(() => editeur.prettifyPlanActif({ enregistrerEvenement: false }));
 	}
+	// Le document ouvert correspond à sa source : rien à enregistrer tant qu'il n'est pas modifié.
+	editeur.marquerCommeEnregistre();
 }
 
 if (__ALGOFORGE_ANOMALY_DETECTION__ && !config.isExam) {

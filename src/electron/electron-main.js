@@ -1,5 +1,5 @@
 import { injectRuntimeConfig } from "./runtime-config.js";
-import { app, BrowserWindow, dialog, protocol } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, protocol } from "electron";
 import path from "path";
 import fs from "fs";
 import squirrelStartup from "electron-squirrel-startup";
@@ -11,6 +11,10 @@ import {
 	MAX_ALGOFORGE_FILE_SIZE,
 	parseAlgoForgeFile,
 } from "./algorithm-file.js";
+import {
+	guardUnsavedChanges,
+	registerUnsavedChangesHandlers,
+} from "./unsaved-changes.js";
 import {
 	registerWindowsFileAssociation,
 	unregisterWindowsFileAssociation,
@@ -95,6 +99,7 @@ function createEditorWindow(initialDocument = null) {
 		}
 		return { action: "deny" };
 	});
+	guardUnsavedChanges(editorWindow, { app, dialog });
 	editorWindow.loadURL(editorUrl);
 	return editorWindow;
 }
@@ -186,6 +191,8 @@ function initializeApplication() {
 }
 
 function handleReady() {
+	registerUnsavedChangesHandlers({ app, dialog, ipcMain, BrowserWindow });
+
 	protocol.handle("app", async (request) => {
 		const url = new URL(request.url);
 		console.log("Request received:", url.pathname);
