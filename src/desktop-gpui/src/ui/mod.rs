@@ -1,0 +1,12 @@
+pub mod actions;
+pub mod anomalies_panel;
+pub mod canvas;
+pub mod dialogs;
+pub mod dictionary_panel;
+pub mod editor;
+pub mod files;
+pub mod library_panel;
+pub mod menus;
+pub mod root;
+pub mod text_field;
+pub mod widgets;
