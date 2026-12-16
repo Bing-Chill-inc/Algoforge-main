@@ -1879,6 +1879,10 @@ export class Editeur extends HTMLElement {
 			return;
 		}
 		if (isEmbeddedHost()) return;
+		if (this.#usesLocalStorage(cname)) {
+			localStorage.setItem(cname, cvalue);
+			return;
+		}
 		const d = new Date();
 		d.setTime(d.getTime() + exdays * 24 * 60 * 60 * 1000);
 		let expires = "expires=" + d.toUTCString();
@@ -1900,6 +1904,29 @@ export class Editeur extends HTMLElement {
 			}
 			return "";
 		}
+		if (this.#usesLocalStorage(cname)) {
+			const stored = localStorage.getItem(cname);
+			if (hostKind === "electron") return stored ?? "";
+			// Web used to keep custom elements in a cookie: move them to localStorage once.
+			const legacy = this.#readCookie(cname);
+			if (legacy) {
+				if (stored === null) localStorage.setItem(cname, legacy);
+				document.cookie = cname + "=;path=/;max-age=0;SameSite=Lax";
+			}
+			return stored ?? legacy;
+		}
+		return this.#readCookie(cname);
+	}
+
+	/**
+	 * Electron's app:// scheme never stores cookies, so every preference lives in localStorage there.
+	 * On the web, custom elements go there too: they can outgrow the ~4 KB cookie limit.
+	 */
+	#usesLocalStorage(cname: string): boolean {
+		return hostKind === "electron" || cname === "elementsPersonnalises";
+	}
+
+	#readCookie(cname: string): string {
 		let name = cname + "=";
 		let decodedCookie = decodeURIComponent(document.cookie);
 		let ca = decodedCookie.split(";");
